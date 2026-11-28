@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Тренировки</title>
+
+  <!-- iOS Web App / PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Тренировки" />
+  <meta name="theme-color" content="#070709" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Crisp Dark OLED SVG App Icon (URL-encoded, no base64) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23070709'/%3E%3Crect x='6' y='6' width='168' height='168' rx='36' fill='none' stroke='%2324242b' stroke-width='4'/%3E%3Cpath d='M98 34L48 100h38l-8 46 54-68H92l6-44z' fill='%238b5cf6'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23070709'/%3E%3Ccircle cx='90' cy='90' r='64' fill='%23121216' stroke='%238b5cf6' stroke-width='5'/%3E%3Cpath d='M98 44L56 98h32l-7 38 45-56H92l6-36z' fill='%238b5cf6'/%3E%3C/svg%3E" />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            oled: '#070709',
+            card: '#121216',
+            cardHover: '#18181f',
+            borderSubtle: '#24242b',
+            accent: '#8b5cf6',
+            accentLight: '#a78bfa',
+            gold: '#f59e0b',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* OLED Base & iOS Native Behavior */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #070709;
+      color: #f4f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Safe Area Spacing */
+    .safe-top {
+      padding-top: calc(var(--sat) + 14px);
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: calc(var(--sab) + 10px);
+    }
+
+    .main-scroll-padding {
+      padding-bottom: calc(var(--sab) + 104px);
+    }
+
+    /* Glass & OLED Glows */
+    .glass-bar {
+      background: rgba(12, 12, 16, 0.84);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .glow-violet {
+      box-shadow: 0 0 28px -6px rgba(139, 92, 246, 0.45);
+    }
+
+    .glow-emerald {
+      box-shadow: 0 0 28px -6px rgba(16, 185, 129, 0.45);
+    }
+
+    .glow-gold {
+      box-shadow: 0 0 24px -6px rgba(245, 158, 11, 0.4);
+    }
+
+    /* Smooth Spring Transitions */
+    .spring-btn {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .spring-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tab-view {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Expandable Technique Tip */
+    .tip-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tip-content.open {
+      grid-template-rows: 1fr;
+    }
+    .tip-inner {
+      overflow: hidden;
+    }
+
+    /* Circular Timer Ring */
+    .ring-progress {
+      transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Hide Scrollbars cleanly */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Subtle Celebration Confetti */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall 2.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    /* Tabular numbers for jitter-free timers */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-oled text-zinc-100 selection:bg-accent/30">
+
+  <!-- App Container (Mobile-First Centered Shell) -->
+  <div id="app" class="max-w-md mx-auto min-h-[100dvh] relative flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 glass-bar border-b border-borderSubtle/80 safe-top px-5 pb-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p id="header-subtitle" class="text-[11px] font-semibold uppercase tracking-widest text-accentLight/90">Программа • 3 дня/нед</p>
+          <h1 id="header-title" class="text-xl font-bold tracking-tight text-white mt-0.5">Тренировка</h1>
+        </div>
+        <!-- Sound Toggle Button -->
+        <button id="sound-toggle-btn" onclick="toggleSound()" aria-label="Звук таймера" class="spring-btn w-10 h-10 rounded-full bg-card border border-borderSubtle flex items-center justify-center text-zinc-300 hover:border-accent/50">
+          <!-- Icon injected by JS -->
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 pt-4 main-scroll-padding">
+
+      <!-- ========================================== -->
+      <!-- TAB 1: ТРЕНИРОВКА (WORKOUT)                -->
+      <!-- ========================================== -->
+      <section id="tab-workout" class="tab-view space-y-5">
+
+        <!-- Segmented Step Switcher -->
+        <div class="bg-card border border-borderSubtle rounded-2xl p-1 grid grid-cols-3 gap-1">
+          <button onclick="setWorkoutStep('warmup')" id="step-btn-warmup" class="spring-btn py-2.5 px-2 rounded-xl text-xs font-semibold transition-all">
+            1. Разминка
+          </button>
+          <button onclick="setWorkoutStep('circuit')" id="step-btn-circuit" class="spring-btn py-2.5 px-2 rounded-xl text-xs font-semibold transition-all">
+            2. Круги
+          </button>
+          <button onclick="setWorkoutStep('rope')" id="step-btn-rope" class="spring-btn py-2.5 px-2 rounded-xl text-xs font-semibold transition-all">
+            3. Скакалка
+          </button>
+        </div>
+
+        <!-- STEP 1: РАЗМИНКА (WARMUP) -->
+        <div id="step-warmup" class="space-y-4">
+          <!-- Warmup Timer Card -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-5 relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-accent/15 blur-3xl rounded-full pointer-events-none"></div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Таймер разминки</span>
+                <p class="text-xs text-zinc-500 mt-0.5">Разогрей суставы перед нагрузкой</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-accent/15 text-accentLight text-xs font-semibold border border-accent/25">5 мин</span>
+            </div>
+
+            <div class="flex items-center justify-between mt-4">
+              <div id="warmup-timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-white">05:00</div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleWarmupTimer()" id="warmup-start-btn" class="spring-btn px-5 py-3 rounded-2xl bg-accent text-white font-semibold text-sm glow-violet">
+                  Старт
+                </button>
+                <button onclick="resetWarmupTimer()" aria-label="Сбросить таймер" class="spring-btn w-11 h-11 rounded-2xl bg-zinc-900 border border-borderSubtle flex items-center justify-center text-zinc-400 hover:text-white">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warmup Checklist -->
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 px-1">Чек-лист разминки</h2>
+            <div id="warmup-checklist" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <button onclick="setWorkoutStep('circuit')" class="spring-btn w-full py-4 rounded-2xl bg-card border border-accent/40 text-accentLight font-semibold text-sm flex items-center justify-center gap-2 hover:bg-accent/10">
+            <span>Перейти к круговой</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+
+        <!-- STEP 2: КРУГОВАЯ (CIRCUIT) -->
+        <div id="step-circuit" class="hidden space-y-4">
+          <!-- Round Status & Difficulty Selector -->
+          <div class="bg-card border border-borderSubtle rounded-3xl p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Текущий этап</p>
+                <p id="circuit-round-label" class="text-lg font-bold text-white mt-0.5">Круг 1 из 3</p>
+              </div>
+              <!-- 3 vs 4 Rounds Toggle -->
+              <div class="bg-oled border border-borderSubtle rounded-xl p-1 flex items-center gap-1">
+                <button onclick="setTotalRounds(3)" id="rounds-3-btn" class="spring-btn px-3 py-1.5 rounded-lg text-xs font-semibold">3 круга</button>
+                <button onclick="setTotalRounds(4)" id="rounds-4-btn" class="spring-btn px-3 py-1.5 rounded-lg text-xs font-semibold">4 круга</button>
+              </div>
+            </div>
+            <!-- Round Progress Pills -->
+            <div id="round-pills" class="grid gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Exercise Cards List -->
+          <div id="circuit-exercises-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Circuit Action Button -->
+          <div id="circuit-footer-action" class="pt-1">
+            <!-- Populated by JS ("Завершить круг" or "Перейти к скакалке") -->
+          </div>
+        </div>
+
+        <!-- STEP 3: СКАКАЛКА (JUMP ROPE HIIT) -->
+        <div id="step-rope" class="hidden space-y-4">
+          <!-- HIIT Main Circular Card -->
+          <div id="rope-card" class="bg-card border border-borderSubtle rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all duration-300">
+            <div id="rope-ambient-glow" class="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-accent/20 blur-3xl rounded-full pointer-events-none transition-colors duration-300"></div>
+
+            <!-- Phase & Round Badge -->
+            <div class="w-full flex items-center justify-between mb-4 relative z-10">
+              <span id="rope-round-badge" class="px-3 py-1 rounded-full bg-oled border border-borderSubtle text-xs font-semibold text-zinc-300">
+                Раунд 1 / 8
+              </span>
+              <button onclick="toggleRopeSettings()" class="spring-btn px-3 py-1 rounded-full bg-oled border border-borderSubtle text-xs font-medium text-zinc-400 hover:text-white flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                <span>Настроить</span>
+              </button>
+            </div>
+
+            <!-- Collapsible HIIT Settings -->
+            <div id="rope-settings-panel" class="hidden w-full bg-oled/90 border border-borderSubtle rounded-2xl p-3.5 mb-5 space-y-3 relative z-10">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-zinc-400 font-medium">Раунды</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="adjustRopeSetting('rounds', -1)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">−</button>
+                  <span id="cfg-rope-rounds" class="text-sm font-bold w-8 text-center tabular-nums">8</span>
+                  <button onclick="adjustRopeSetting('rounds', 1)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-zinc-400 font-medium">Прыжки (сек)</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="adjustRopeSetting('work', -5)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">−</button>
+                  <span id="cfg-rope-work" class="text-sm font-bold w-8 text-center tabular-nums">45</span>
+                  <button onclick="adjustRopeSetting('work', 5)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-zinc-400 font-medium">Отдых (сек)</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="adjustRopeSetting('rest', -5)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">−</button>
+                  <span id="cfg-rope-rest" class="text-sm font-bold w-8 text-center tabular-nums">30</span>
+                  <button onclick="adjustRopeSetting('rest', 5)" class="spring-btn w-8 h-8 rounded-lg bg-card border border-borderSubtle text-white font-bold">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Glowing Circular SVG Timer -->
+            <div class="relative w-56 h-56 flex items-center justify-center my-2 z-10">
+              <svg class="w-full h-full" viewBox="0 0 220 220">
+                <circle cx="110" cy="110" r="96" fill="none" stroke="#1e1e26" stroke-width="10" />
+                <circle id="rope-progress-ring" class="ring-progress" cx="110" cy="110" r="96" fill="none" stroke="#8b5cf6" stroke-width="10" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="rope-phase-label" class="text-xs font-extrabold uppercase tracking-[0.18em] text-accentLight mb-1">ГОТОВ?</span>
+                <span id="rope-time-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-white">00:45</span>
+                <span id="rope-sub-hint" class="text-[11px] text-zinc-400 mt-1.5">45с работа • 30с отдых</span>
+              </div>
+            </div>
+
+            <!-- HIIT Controls -->
+            <div class="w-full flex items-center gap-3 mt-5 relative z-10">
+              <button onclick="toggleRopeTimer()" id="rope-start-btn" class="spring-btn flex-1 py-4 rounded-2xl bg-accent text-white font-bold text-base glow-violet">
+                Старт
+              </button>
+              <button onclick="resetRopeTimer()" aria-label="Сбросить скакалку" class="spring-btn w-14 h-14 rounded-2xl bg-oled border border-borderSubtle flex items-center justify-center text-zinc-400 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Shoes Reminder Pill -->
+          <div class="bg-card/70 border border-borderSubtle rounded-2xl px-4 py-3 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-gold/15 border border-gold/25 flex items-center justify-center text-gold shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Прыгай в <span class="text-zinc-200 font-medium">кроссовках</span> с амортизацией, на носках — так колени и голени скажут спасибо.
+            </p>
+          </div>
+
+          <!-- Finish Workout Button -->
+          <button onclick="completeWorkoutToday()" class="spring-btn w-full py-4 rounded-2xl bg-gradient-to-r from-accent to-purple-500 text-white font-bold text-sm glow-violet flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Завершить тренировку</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: ПРОГРЕСС (PROGRESS)                 -->
+      <!-- ========================================== -->
+      <section id="tab-progress" class="hidden tab-view space-y-5">
+
+        <!-- Stats Cards Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 text-center">
+            <p id="stat-total" class="text-2xl font-extrabold text-white tabular-nums">0</p>
+            <p class="text-[11px] font-medium text-zinc-400 mt-1">Всего<br/>тренировок</p>
+          </div>
+          <div class="bg-card border border-borderSubtle rounded-2xl p-3.5 text-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-gold/5 pointer-events-none"></div>
+            <p id="stat-streak" class="text-2xl font-extrabold text-gold tabular-nums">0</p>
+            <p class="text-[11px] font-medium text-zinc-400 mt-1">Текущая<br/>серия</p>
+          </div>
+          <button onclick="toggleDifficultyFromProgress()" class="spring-btn bg-card border border-borderSubtle hover:border-accent/50 rounded-2xl p-3.5 text-center">
+            <p id="stat-difficulty" class="text-2xl font-extrabold text-accentLight tabular-nums">3</p>
+            <p class="text-[11px] font-medium text-zinc-400 mt-1">Круга<br/><span class="text-accentLight/80">(сменить)</span></p>
+          </button>
+        </div>
+
+        <!-- Weekly Schedule Card -->
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">График на неделю</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Пн, Ср, Пт — силовая • Остальные — шаги</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-oled border border-borderSubtle text-[11px] font-semibold text-zinc-300">Неделя</span>
+          </div>
+
+          <!-- 7 Days Grid -->
+          <div id="week-schedule-grid" class="grid grid-cols-7 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Selected Day Info Box -->
+          <div id="selected-day-banner" class="bg-oled border border-borderSubtle rounded-2xl px-3.5 py-3 flex items-center justify-between">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Workout History Log -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">История тренировок</h2>
+            <button id="clear-history-btn" onclick="openResetModal()" class="text-xs font-medium text-zinc-500 hover:text-red-400 transition-colors hidden">
+              Очистить
+            </button>
+          </div>
+          <div id="history-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: ИНФО (GUIDE & IPHONE INSTALL)       -->
+      <!-- ========================================== -->
+      <section id="tab-info" class="hidden tab-view space-y-5">
+
+        <!-- iPhone Add to Home Screen Guide -->
+        <div class="bg-card border border-accent/35 rounded-3xl p-5 relative overflow-hidden">
+          <div class="absolute -top-12 -right-12 w-36 h-36 bg-accent/15 blur-3xl rounded-full pointer-events-none"></div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-accent/20 border border-accent/30 flex items-center justify-center text-accentLight shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-white">Добавить на экран iPhone</h2>
+              <p class="text-xs text-zinc-400">Открой эту страницу в Safari</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <!-- Step 1 -->
+            <div class="bg-oled/90 border border-borderSubtle rounded-2xl p-3.5 flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div class="flex-1">
+                <p class="text-sm font-semibold text-white">Нажми «Поделиться» внизу Safari</p>
+                <p class="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                  Иконка квадрата со стрелкой вверх
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-card border border-borderSubtle text-accentLight">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="bg-oled/90 border border-borderSubtle rounded-2xl p-3.5 flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div class="flex-1">
+                <p class="text-sm font-semibold text-white">Выбери «На экран «Домой»»</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Пролистай меню чуть ниже — там будет значок с плюсом в квадрате.</p>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="bg-oled/90 border border-borderSubtle rounded-2xl p-3.5 flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div class="flex-1">
+                <p class="text-sm font-semibold text-white">Нажми «Добавить»</p>
+                <p class="text-xs text-zinc-400 mt-0.5">Приложение появится на рабочем столе и будет открываться на весь экран без браузерных панелей.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rules & Progression -->
+        <div class="space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 px-1">Правила прогресса</h2>
+
+          <div class="bg-card border border-borderSubtle rounded-2xl p-4 flex items-start gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accentLight shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Как усложнять тренировки</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed mt-1">
+                Когда <span class="text-zinc-200 font-medium">3 круга</span> станут даваться легко — добавляй по <span class="text-zinc-200 font-medium">2–3 повторения</span> в каждом упражнении или переключи сложность на <span class="text-accentLight font-medium">4 круга</span>.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-card border border-borderSubtle rounded-2xl p-4 flex items-start gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/25 flex items-center justify-center text-gold shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Техника и кроссовки</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed mt-1">
+                Не гонись за скоростью — делай каждое повторение чисто. На скакалке всегда прыгай в <span class="text-zinc-200 font-medium">кроссовках</span>, чтобы не нагружать голени и колени.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-card border border-borderSubtle rounded-2xl p-4 flex items-start gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Дни восстановления</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed mt-1">
+                Во вторник, четверг и выходные мышцы растут и восстанавливаются. В эти дни просто больше ходи пешком: цель — <span class="text-emerald-400 font-medium">8–10 тыс. шагов</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- FIXED BOTTOM TAB BAR (iOS STYLE)           -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 glass-bar border-t border-borderSubtle/90 safe-bottom-nav">
+      <div class="max-w-md mx-auto px-4 pt-2 grid grid-cols-3 gap-2">
+        <button onclick="switchTab('workout')" id="nav-workout" class="spring-btn flex flex-col items-center justify-center py-1 rounded-xl text-accentLight">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="text-[11px] font-semibold mt-1">Тренировка</span>
+        </button>
+
+        <button onclick="switchTab('progress')" id="nav-progress" class="spring-btn flex flex-col items-center justify-center py-1 rounded-xl text-zinc-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="text-[11px] font-semibold mt-1">Прогресс</span>
+        </button>
+
+        <button onclick="switchTab('info')" id="nav-info" class="spring-btn flex flex-col items-center justify-center py-1 rounded-xl text-zinc-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-[11px] font-semibold mt-1">Инфо</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- REST TIMER OVERLAY (BETWEEN ROUNDS)        -->
+    <!-- ========================================== -->
+    <div id="rest-overlay" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-card border border-borderSubtle rounded-3xl p-6 text-center space-y-5 shadow-2xl mb-4 sm:mb-0">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider">Отдых между кругами</span>
+          <h3 id="rest-next-round-title" class="text-base font-semibold text-zinc-300 mt-2.5">Дальше: Круг 2 из 3</h3>
+        </div>
+
+        <!-- Rest Duration Switcher -->
+        <div class="inline-flex bg-oled border border-borderSubtle rounded-xl p-1 gap-1">
+          <button onclick="setRestPreset(90)" id="rest-90-btn" class="spring-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold">90 сек</button>
+          <button onclick="setRestPreset(120)" id="rest-120-btn" class="spring-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold">120 сек</button>
+        </div>
+
+        <!-- Big Rest Countdown -->
+        <div class="py-2">
+          <div id="rest-timer-display" class="text-6xl font-extrabold tracking-tight tabular-nums text-white">01:30</div>
+          <div class="w-full h-1.5 bg-oled rounded-full overflow-hidden mt-4">
+            <div id="rest-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button onclick="addRestSeconds(15)" class="spring-btn px-4 py-3.5 rounded-2xl bg-oled border border-borderSubtle text-zinc-300 font-semibold text-sm">+15с</button>
+          <button onclick="skipRest()" class="spring-btn flex-1 py-3.5 rounded-2xl bg-accent text-white font-bold text-sm glow-violet">
+            Начать круг
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- CELEBRATION MODAL (WORKOUT COMPLETE)       -->
+    <!-- ========================================== -->
+    <div id="celebration-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-5">
+      <div class="w-full max-w-sm bg-card border border-accent/40 rounded-3xl p-6 text-center space-y-4 shadow-2xl relative overflow-hidden">
+        <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-48 h-48 bg-accent/25 blur-3xl rounded-full pointer-events-none"></div>
+        <div class="w-16 h-16 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center mx-auto text-accentLight glow-violet relative z-10">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="relative z-10">
+          <h3 class="text-xl font-extrabold text-white">Тренировка засчитана!</h3>
+          <p id="celebration-text" class="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+            Отличная работа! Результат сохранён в твой прогресс. Выпей воды и нормально поужинай.
+          </p>
+        </div>
+        <button onclick="closeCelebrationModal()" class="spring-btn w-full py-3.5 rounded-2xl bg-accent text-white font-bold text-sm glow-violet relative z-10">
+          Открыть прогресс
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- RESET CONFIRMATION MODAL (NO confirm())    -->
+    <!-- ========================================== -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-5">
+      <div class="w-full max-w-xs bg-card border border-borderSubtle rounded-3xl p-5 text-center space-y-4">
+        <h3 class="text-base font-bold text-white">Очистить историю?</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">Все записанные тренировки и текущая серия будут удалены.</p>
+        <div class="flex gap-2.5">
+          <button onclick="closeResetModal()" class="spring-btn flex-1 py-3 rounded-xl bg-oled border border-borderSubtle text-zinc-300 text-xs font-semibold">Отмена</button>
+          <button onclick="confirmClearHistory()" class="spring-btn flex-1 py-3 rounded-xl bg-red-500/90 text-white text-xs font-bold">Удалить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-card border border-accent/40 text-xs font-semibold text-white shadow-xl opacity-0 pointer-events-none transition-all duration-300 whitespace-nowrap">
+      Сохранено
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APPLICATION JAVASCRIPT                     -->
+  <!-- ========================================== -->
+  <script>
+    /*************************************************************************
+     * 1. DATA & CONSTANTS
+     *************************************************************************/
+    const STORAGE_KEY = 'iphone_workout_app_v1';
+
+    const WARMUP_ITEMS = [
+      { id: 'w1', title: 'Голова и шея', desc: 'Плавные наклоны и вращения по 10 раз в каждую сторону' },
+      { id: 'w2', title: 'Плечи и локти', desc: 'Круговые вращения вперёд и назад по 10 раз' },
+      { id: 'w3', title: 'Таз и колени', desc: 'Вращения тазом и коленями по 10 раз в каждую сторону' },
+      { id: 'w4', title: 'Лёгкая скакалка', desc: '1–2 минуты в спокойном темпе, чтобы поднять пульс' }
+    ];
+
+    const CIRCUIT_EXERCISES = [
+      {
+        id: 'ex1',
+        name: 'Отжимания',
+        reps: '10–15 раз',
+        tip: 'Если тяжело — делай с колен или с руками на диване/столе. Корпус держи ровно, локти не разводи слишком широко.'
+      },
+      {
+        id: 'ex2',
+        name: 'Приседания',
+        reps: '20 раз',
+        tip: 'Пятки от пола не отрывай, спину держи ровно, колени смотрят в сторону носков.'
+      },
+      {
+        id: 'ex3',
+        name: 'Спина «Лодочка»',
+        reps: '15 раз',
+        tip: 'Лёжа на животе, одновременно поднимай руки и ноги, задерживаясь на 1 секунду. Если дома есть турник — замени на подтягивания.'
+      },
+      {
+        id: 'ex4',
+        name: 'Выпады',
+        reps: 'по 10 на ногу',
+        tip: 'Шагай вперёд уверенно, чтобы колено не уходило далеко за носок. Спина прямая.'
+      },
+      {
+        id: 'ex5',
+        name: 'Планка',
+        reps: '30–45 сек',
+        tip: 'Не прогибай поясницу и не задирай таз вверх — держи тело одной ровной линией, пресс напряжён.',
+        isPlank: true
+      }
+    ];
+
+    // Monday (1) to Sunday (0 -> mapped to index 6)
+    const WEEK_DAYS = [
+      { short: 'Пн', name: 'Понедельник', jsDay: 1, isTraining: true },
+      { short: 'Вт', name: 'Вторник', jsDay: 2, isTraining: false },
+      { short: 'Ср', name: 'Среда', jsDay: 3, isTraining: true },
+      { short: 'Чт', name: 'Четверг', jsDay: 4, isTraining: false },
+      { short: 'Пт', name: 'Пятница', jsDay: 5, isTraining: true },
+      { short: 'Сб', name: 'Суббота', jsDay: 6, isTraining: false },
+      { short: 'Вс', name: 'Воскресенье', jsDay: 0, isTraining: false }
+    ];
+
+    /*************************************************************************
+     * 2. PERSISTENT & RUNTIME STATE
+     *************************************************************************/
+    let savedData = loadSavedData();
+
+    let state = {
+      activeTab: 'workout',          // 'workout' | 'progress' | 'info'
+      workoutStep: 'warmup',         // 'warmup' | 'circuit' | 'rope'
+      soundEnabled: savedData.soundEnabled !== false,
+
+      // Warmup
+      warmupChecked: {},
+      warmupTimeLeft: 300,           // 5:00
+      warmupRunning: false,
+      warmupInterval: null,
+
+      // Circuit
+      totalRounds: savedData.totalRounds || 3,
+      currentRound: 1,
+      circuitCompletedAll: false,
+      circuitChecked: {},
+      expandedTips: {},
+
+      // Plank inline timer
+      plankDuration: 30,             // 30 or 45
+      plankTimeLeft: 30,
+      plankRunning: false,
+      plankInterval: null,
+
+      // Rest overlay timer
+      restPreset: 90,                // 90 or 120
+      restTimeLeft: 90,
+      restInterval: null,
+
+      // Jump Rope HIIT
+      ropeRoundsTotal: 8,
+      ropeWorkSec: 45,
+      ropeRestSec: 30,
+      ropeCurrentRound: 1,
+      ropePhase: 'idle',             // 'idle' | 'work' | 'rest' | 'done'
+      ropeTimeLeft: 45,
+      ropeRunning: false,
+      ropeInterval: null,
+
+      // Progress selected day
+      selectedDayIndex: getTodayWeekIndex()
+    };
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            totalRounds: parsed.totalRounds === 4 ? 4 : 3,
+            soundEnabled: parsed.soundEnabled !== false,
+            history: Array.isArray(parsed.history) ? parsed.history : []
+          };
+        }
+      } catch (e) {
+        console.warn('Storage read error:', e);
+      }
+      return { totalRounds: 3, soundEnabled: true, history: [] };
+    }
+
+    function persistData() {
+      try {
+        savedData.totalRounds = state.totalRounds;
+        savedData.soundEnabled = state.soundEnabled;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+      } catch (e) {
+        console.warn('Storage write error:', e);
+      }
+    }
+
+    /*************************************************************************
+     * 3. WEB AUDIO API SYNTHESIZED BEEPS (iOS SAFARI FRIENDLY)
+     *************************************************************************/
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', volume = 0.18, delay = 0) {
+      if (!state.soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx) return;
+
+      try {
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      tick: () => playTone(660, 0.08, 'sine', 0.14),
+      workStart: () => {
+        playTone(880, 0.12, 'triangle', 0.22, 0);
+        playTone(1174, 0.18, 'triangle', 0.22, 0.13);
+      },
+      restStart: () => {
+        playTone(620, 0.13, 'sine', 0.18, 0);
+        playTone(440, 0.22, 'sine', 0.18, 0.14);
+      },
+      finish: () => {
+        playTone(523.25, 0.12, 'triangle', 0.2, 0);
+        playTone(659.25, 0.12, 'triangle', 0.2, 0.12);
+        playTone(783.99, 0.14, 'triangle', 0.2, 0.24);
+        playTone(1046.5, 0.32, 'triangle', 0.22, 0.38);
+      }
+    };
+
+    function toggleSound() {
+      unlockAudio();
+      state.soundEnabled = !state.soundEnabled;
+      persistData();
+      renderSoundButton();
+      if (state.soundEnabled) {
+        SFX.tick();
+        showToast('Звук таймера включён');
+      } else {
+        showToast('Звук таймера выключен');
+      }
+    }
+
+    function renderSoundButton() {
+      const btn = document.getElementById('sound-toggle-btn');
+      if (state.soundEnabled) {
+        btn.innerHTML = `<svg class="w-5 h-5 text-accentLight" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>`;
+      } else {
+        btn.innerHTML = `<svg class="w-5 h-5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>`;
+      }
+    }
+
+    /*************************************************************************
+     * 4. NAVIGATION & STEP SWITCHING
+     *************************************************************************/
+    function switchTab(tab) {
+      unlockAudio();
+      state.activeTab = tab;
+
+      ['workout', 'progress', 'info'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.remove('text-zinc-500');
+          navBtn.classList.add('text-accentLight');
+        } else {
+          navBtn.classList.remove('text-accentLight');
+          navBtn.classList.add('text-zinc-500');
+        }
+      });
+
+      const titleMap = {
+        workout: { title: 'Тренировка', sub: 'Программа • 3 дня/нед' },
+        progress: { title: 'Прогресс', sub: 'Твоя статистика и график' },
+        info: { title: 'Инфо и установка', sub: 'iPhone & правила прогресса' }
+      };
+      document.getElementById('header-title').textContent = titleMap[tab].title;
+      document.getElementById('header-subtitle').textContent = titleMap[tab].sub;
+
+      if (tab === 'progress') {
+        renderProgressTab();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setWorkoutStep(step) {
+      unlockAudio();
+      state.workoutStep = step;
+
+      ['warmup', 'circuit', 'rope'].forEach(s => {
+        document.getElementById(`step-${s}`).classList.toggle('hidden', s !== step);
+        const btn = document.getElementById(`step-btn-${s}`);
+        if (s === step) {
+          btn.className = 'spring-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-accent text-white shadow-md';
+        } else {
+          btn.className = 'spring-btn py-2.5 px-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-zinc-200';
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 5. WARMUP LOGIC
+     *************************************************************************/
+    function renderWarmupChecklist() {
+      const container = document.getElementById('warmup-checklist');
+      container.innerHTML = WARMUP_ITEMS.map(item => {
+        const checked = !!state.warmupChecked[item.id];
+        return `
+          <button onclick="toggleWarmupItem('${item.id}')" class="spring-btn w-full text-left bg-card border ${checked ? 'border-accent/50 bg-accent/5' : 'border-borderSubtle'} rounded-2xl p-4 flex items-start gap-3.5 transition-colors">
+            <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${checked ? 'bg-accent border-accent text-white' : 'border-zinc-600'}">
+              ${checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </div>
+            <div class="flex-1">
+              <p class="text-sm font-semibold ${checked ? 'text-zinc-400 line-through' : 'text-white'}">${item.title}</p>
+              <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed">${item.desc}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleWarmupItem(id) {
+      unlockAudio();
+      state.warmupChecked[id] = !state.warmupChecked[id];
+      renderWarmupChecklist();
+    }
+
+    function updateWarmupDisplay() {
+      document.getElementById('warmup-timer-display').textContent = formatMMSS(state.warmupTimeLeft);
+      const btn = document.getElementById('warmup-start-btn');
+      if (state.warmupRunning) {
+        btn.textContent = 'Пауза';
+        btn.className = 'spring-btn px-5 py-3 rounded-2xl bg-zinc-800 border border-zinc-700 text-white font-semibold text-sm';
+      } else {
+        btn.textContent = state.warmupTimeLeft < 300 && state.warmupTimeLeft > 0 ? 'Далее' : 'Старт';
+        btn.className = 'spring-btn px-5 py-3 rounded-2xl bg-accent text-white font-semibold text-sm glow-violet';
+      }
+    }
+
+    function toggleWarmupTimer() {
+      unlockAudio();
+      if (state.warmupRunning) {
+        clearInterval(state.warmupInterval);
+        state.warmupRunning = false;
+      } else {
+        if (state.warmupTimeLeft <= 0) state.warmupTimeLeft = 300;
+        state.warmupRunning = true;
+        state.warmupInterval = setInterval(() => {
+          state.warmupTimeLeft--;
+          if (state.warmupTimeLeft <= 3 && state.warmupTimeLeft > 0) SFX.tick();
+          if (state.warmupTimeLeft <= 0) {
+            clearInterval(state.warmupInterval);
+            state.warmupRunning = false;
+            state.warmupTimeLeft = 0;
+            SFX.finish();
+            showToast('Разминка завершена! Переходи к кругам');
+          }
+          updateWarmupDisplay();
+        }, 1000);
+      }
+      updateWarmupDisplay();
+    }
+
+    function resetWarmupTimer() {
+      clearInterval(state.warmupInterval);
+      state.warmupRunning = false;
+      state.warmupTimeLeft = 300;
+      updateWarmupDisplay();
+    }
+
+    /*************************************************************************
+     * 6. CIRCUIT LOGIC + PLANK INLINE TIMER + REST OVERLAY
+     *************************************************************************/
+    function setTotalRounds(count) {
+      unlockAudio();
+      state.totalRounds = count;
+      if (state.currentRound > count) {
+        state.currentRound = count;
+      }
+      if (state.circuitCompletedAll && state.currentRound <= count) {
+        state.circuitCompletedAll = false;
+      }
+      persistData();
+      renderCircuit();
+    }
+
+    function renderCircuit() {
+      // Round label & 3/4 buttons
+      const label = document.getElementById('circuit-round-label');
+      label.textContent = state.circuitCompletedAll
+        ? `Все ${state.totalRounds} круга выполнены!`
+        : `Круг ${state.currentRound} из ${state.totalRounds}`;
+
+      const btn3 = document.getElementById('rounds-3-btn');
+      const btn4 = document.getElementById('rounds-4-btn');
+      btn3.className = `spring-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.totalRounds === 3 ? 'bg-accent text-white' : 'text-zinc-400'}`;
+      btn4.className = `spring-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.totalRounds === 4 ? 'bg-accent text-white' : 'text-zinc-400'}`;
+
+      // Round Pills
+      const pillsEl = document.getElementById('round-pills');
+      pillsEl.style.gridTemplateColumns = `repeat(${state.totalRounds}, minmax(0, 1fr))`;
+      let pillsHTML = '';
+      for (let i = 1; i <= state.totalRounds; i++) {
+        const isDone = state.circuitCompletedAll || i < state.currentRound;
+        const isCurrent = !state.circuitCompletedAll && i === state.currentRound;
+        pillsHTML += `
+          <div class="h-2 rounded-full transition-all ${isDone ? 'bg-emerald-400' : isCurrent ? 'bg-accent glow-violet' : 'bg-zinc-800'}"></div>
+        `;
+      }
+      pillsEl.innerHTML = pillsHTML;
+
+      // Exercises List
+      const listEl = document.getElementById('circuit-exercises-list');
+      listEl.innerHTML = CIRCUIT_EXERCISES.map((ex, idx) => {
+        const checked = !!state.circuitChecked[ex.id];
+        const tipOpen = !!state.expandedTips[ex.id];
+
+        // Plank inline timer markup
+        let plankTimerHTML = '';
+        if (ex.isPlank) {
+          plankTimerHTML = `
+            <div onclick="event.stopPropagation()" class="mt-3 pt-3 border-t border-borderSubtle/80 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 bg-oled border border-borderSubtle rounded-xl p-1">
+                <button onclick="setPlankDuration(30)" class="spring-btn px-2.5 py-1 rounded-lg text-[11px] font-bold ${state.plankDuration === 30 ? 'bg-accent text-white' : 'text-zinc-400'}">30с</button>
+                <button onclick="setPlankDuration(45)" class="spring-btn px-2.5 py-1 rounded-lg text-[11px] font-bold ${state.plankDuration === 45 ? 'bg-accent text-white' : 'text-zinc-400'}">45с</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="plank-display" class="text-lg font-extrabold tabular-nums ${state.plankRunning ? 'text-accentLight' : 'text-white'} w-12 text-right">${formatMMSS(state.plankTimeLeft)}</span>
+                <button onclick="togglePlankTimer()" id="plank-toggle-btn" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold ${state.plankRunning ? 'bg-zinc-800 text-white border border-zinc-700' : 'bg-accent text-white'}">
+                  ${state.plankRunning ? 'Пауза' : 'Старт'}
+                </button>
+                <button onclick="resetPlankTimer()" aria-label="Сбросить планку" class="spring-btn w-8 h-8 rounded-xl bg-oled border border-borderSubtle flex items-center justify-center text-zinc-400">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div onclick="toggleExercise('${ex.id}')" class="cursor-pointer bg-card border ${checked ? 'border-accent/50 bg-accent/[0.06]' : 'border-borderSubtle'} rounded-2xl p-4 transition-all">
+            <div class="flex items-center gap-3.5">
+              <!-- Checkbox -->
+              <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${checked ? 'bg-accent border-accent text-white' : 'border-zinc-600'}">
+                ${checked
+                  ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                  : `<span class="text-xs font-bold text-zinc-500">${idx + 1}</span>`
+                }
+              </div>
+
+              <!-- Title & Reps -->
+              <div class="flex-1 min-w-0">
+                <p class="text-[15px] font-bold ${checked ? 'text-zinc-400 line-through' : 'text-white'}">${ex.name}</p>
+                <p class="text-xs font-semibold text-accentLight mt-0.5">${ex.reps}</p>
+              </div>
+
+              <!-- Info Tip Button -->
+              <button onclick="event.stopPropagation(); toggleTip('${ex.id}')" aria-label="Техника выполнения" class="spring-btn w-9 h-9 rounded-xl bg-oled border ${tipOpen ? 'border-accent/60 text-accentLight' : 'border-borderSubtle text-zinc-400'} flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 transition-transform ${tipOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+            </div>
+
+            <!-- Collapsible Technique Tip -->
+            <div class="tip-content ${tipOpen ? 'open' : ''}">
+              <div class="tip-inner">
+                <p class="text-xs text-zinc-400 leading-relaxed mt-3 pt-2.5 border-t border-borderSubtle/70">
+                  <span class="text-gold font-semibold">Совет:</span> ${ex.tip}
+                </p>
+              </div>
+            </div>
+
+            ${plankTimerHTML}
+          </div>
+        `;
+      }).join('');
+
+      // Footer Action Button
+      const footerEl = document.getElementById('circuit-footer-action');
+      if (state.circuitCompletedAll) {
+        footerEl.innerHTML = `
+          <div class="space-y-2.5">
+            <button onclick="setWorkoutStep('rope')" class="spring-btn w-full py-4 rounded-2xl bg-gradient-to-r from-accent to-purple-500 text-white font-bold text-sm glow-violet flex items-center justify-center gap-2">
+              <span>Перейти к скакалке</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+            <button onclick="resetCircuit()" class="spring-btn w-full py-3 rounded-2xl bg-card border border-borderSubtle text-zinc-400 text-xs font-semibold">
+              Начать круги заново
+            </button>
+          </div>
+        `;
+      } else {
+        const isLastRound = state.currentRound >= state.totalRounds;
+        footerEl.innerHTML = `
+          <button onclick="finishCurrentRound()" class="spring-btn w-full py-4 rounded-2xl bg-accent text-white font-bold text-sm glow-violet">
+            ${isLastRound ? `Завершить ${state.currentRound}-й (последний) круг` : `Завершить круг ${state.currentRound} → Отдых`}
+          </button>
+        `;
+      }
+    }
+
+    function toggleExercise(id) {
+      unlockAudio();
+      state.circuitChecked[id] = !state.circuitChecked[id];
+      renderCircuit();
+    }
+
+    function toggleTip(id) {
+      state.expandedTips[id] = !state.expandedTips[id];
+      renderCircuit();
+    }
+
+    function resetCircuit() {
+      state.currentRound = 1;
+      state.circuitCompletedAll = false;
+      state.circuitChecked = {};
+      resetPlankTimer();
+      renderCircuit();
+    }
+
+    // Inline Plank Timer
+    function setPlankDuration(sec) {
+      unlockAudio();
+      clearInterval(state.plankInterval);
+      state.plankRunning = false;
+      state.plankDuration = sec;
+      state.plankTimeLeft = sec;
+      renderCircuit();
+    }
+
+    function togglePlankTimer() {
+      unlockAudio();
+      if (state.plankRunning) {
+        clearInterval(state.plankInterval);
+        state.plankRunning = false;
+        renderCircuit();
+      } else {
+        if (state.plankTimeLeft <= 0) state.plankTimeLeft = state.plankDuration;
+        state.plankRunning = true;
+        renderCircuit();
+        state.plankInterval = setInterval(() => {
+          state.plankTimeLeft--;
+          if (state.plankTimeLeft <= 3 && state.plankTimeLeft > 0) SFX.tick();
+          const disp = document.getElementById('plank-display');
+          if (disp) disp.textContent = formatMMSS(state.plankTimeLeft);
+
+          if (state.plankTimeLeft <= 0) {
+            clearInterval(state.plankInterval);
+            state.plankRunning = false;
+            state.circuitChecked['ex5'] = true;
+            SFX.workStart();
+            showToast('Планка выполнена!');
+            renderCircuit();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetPlankTimer() {
+      clearInterval(state.plankInterval);
+      state.plankRunning = false;
+      state.plankTimeLeft = state.plankDuration;
+      renderCircuit();
+    }
+
+    // Rest Overlay Between Rounds
+    function finishCurrentRound() {
+      unlockAudio();
+      resetPlankTimer();
+
+      if (state.currentRound >= state.totalRounds) {
+        state.circuitCompletedAll = true;
+        SFX.finish();
+        renderCircuit();
+        showToast('Все круги пройдены! Отдохни 2 мин перед скакалкой');
+        return;
+      }
+
+      // Open rest timer for next round
+      state.currentRound++;
+      state.circuitChecked = {};
+      renderCircuit();
+      openRestOverlay();
+    }
+
+    function openRestOverlay() {
+      const overlay = document.getElementById('rest-overlay');
+      overlay.classList.remove('hidden');
+      document.getElementById('rest-next-round-title').textContent = `Дальше: Круг ${state.currentRound} из ${state.totalRounds}`;
+      state.restTimeLeft = state.restPreset;
+      updateRestUI();
+      SFX.restStart();
+
+      clearInterval(state.restInterval);
+      state.restInterval = setInterval(() => {
+        state.restTimeLeft--;
+        if (state.restTimeLeft <= 3 && state.restTimeLeft > 0) SFX.tick();
+        if (state.restTimeLeft <= 0) {
+          clearInterval(state.restInterval);
+          SFX.workStart();
+          closeRestOverlay();
+          showToast(`Отдых окончен! Начинай круг ${state.currentRound}`);
+          return;
+        }
+        updateRestUI();
+      }, 1000);
+    }
+
+    function setRestPreset(sec) {
+      state.restPreset = sec;
+      state.restTimeLeft = sec;
+      updateRestUI();
+    }
+
+    function addRestSeconds(sec) {
+      state.restTimeLeft += sec;
+      if (state.restTimeLeft > state.restPreset) state.restPreset = state.restTimeLeft;
+      updateRestUI();
+    }
+
+    function skipRest() {
+      unlockAudio();
+      clearInterval(state.restInterval);
+      closeRestOverlay();
+    }
+
+    function closeRestOverlay() {
+      document.getElementById('rest-overlay').classList.add('hidden');
+    }
+
+    function updateRestUI() {
+      document.getElementById('rest-timer-display').textContent = formatMMSS(state.restTimeLeft);
+      const pct = Math.max(0, Math.min(100, (state.restTimeLeft / state.restPreset) * 100));
+      document.getElementById('rest-progress-bar').style.width = `${pct}%`;
+
+      const b90 = document.getElementById('rest-90-btn');
+      const b120 = document.getElementById('rest-120-btn');
+      b90.className = `spring-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold ${state.restPreset === 90 ? 'bg-accent text-white' : 'text-zinc-400'}`;
+      b120.className = `spring-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold ${state.restPreset === 120 ? 'bg-accent text-white' : 'text-zinc-400'}`;
+    }
+
+    /*************************************************************************
+     * 7. JUMP ROPE HIIT TIMER
+     *************************************************************************/
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // ~603.19
+
+    function toggleRopeSettings() {
+      const panel = document.getElementById('rope-settings-panel');
+      panel.classList.toggle('hidden');
+    }
+
+    function adjustRopeSetting(key, delta) {
+      if (state.ropeRunning) {
+        showToast('Поставь таймер на паузу, чтобы менять настройки');
+        return;
+      }
+      if (key === 'rounds') {
+        state.ropeRoundsTotal = Math.max(1, Math.min(20, state.ropeRoundsTotal + delta));
+      } else if (key === 'work') {
+        state.ropeWorkSec = Math.max(15, Math.min(120, state.ropeWorkSec + delta));
+      } else if (key === 'rest') {
+        state.ropeRestSec = Math.max(10, Math.min(90, state.ropeRestSec + delta));
+      }
+      resetRopeTimer();
+    }
+
+    function toggleRopeTimer() {
+      unlockAudio();
+      if (state.ropeRunning) {
+        clearInterval(state.ropeInterval);
+        state.ropeRunning = false;
+        renderRopeUI();
+      } else {
+        if (state.ropePhase === 'idle' || state.ropePhase === 'done') {
+          state.ropeCurrentRound = 1;
+          state.ropePhase = 'work';
+          state.ropeTimeLeft = state.ropeWorkSec;
+          SFX.workStart();
+        }
+        state.ropeRunning = true;
+        renderRopeUI();
+
+        state.ropeInterval = setInterval(() => {
+          state.ropeTimeLeft--;
+
+          if (state.ropeTimeLeft <= 3 && state.ropeTimeLeft > 0) {
+            SFX.tick();
+          }
+
+          if (state.ropeTimeLeft <= 0) {
+            if (state.ropePhase === 'work') {
+              if (state.ropeCurrentRound >= state.ropeRoundsTotal) {
+                // Finished all rounds!
+                clearInterval(state.ropeInterval);
+                state.ropeRunning = false;
+                state.ropePhase = 'done';
+                state.ropeTimeLeft = 0;
+                SFX.finish();
+                showToast('Скакалка выполнена! Нажми «Завершить тренировку»');
+              } else {
+                state.ropePhase = 'rest';
+                state.ropeTimeLeft = state.ropeRestSec;
+                SFX.restStart();
+              }
+            } else if (state.ropePhase === 'rest') {
+              state.ropeCurrentRound++;
+              state.ropePhase = 'work';
+              state.ropeTimeLeft = state.ropeWorkSec;
+              SFX.workStart();
+            }
+          }
+          renderRopeUI();
+        }, 1000);
+      }
+    }
+
+    function resetRopeTimer() {
+      clearInterval(state.ropeInterval);
+      state.ropeRunning = false;
+      state.ropePhase = 'idle';
+      state.ropeCurrentRound = 1;
+      state.ropeTimeLeft = state.ropeWorkSec;
+      renderRopeUI();
+    }
+
+    function renderRopeUI() {
+      // Config numbers
+      document.getElementById('cfg-rope-rounds').textContent = state.ropeRoundsTotal;
+      document.getElementById('cfg-rope-work').textContent = state.ropeWorkSec;
+      document.getElementById('cfg-rope-rest').textContent = state.ropeRestSec;
+
+      document.getElementById('rope-round-badge').textContent = `Раунд ${state.ropeCurrentRound} / ${state.ropeRoundsTotal}`;
+      document.getElementById('rope-time-display').textContent = formatMMSS(state.ropeTimeLeft);
+      document.getElementById('rope-sub-hint').textContent = `${state.ropeWorkSec}с работа • ${state.ropeRestSec}с отдых`;
+
+      const phaseEl = document.getElementById('rope-phase-label');
+      const ringEl = document.getElementById('rope-progress-ring');
+      const glowEl = document.getElementById('rope-ambient-glow');
+      const cardEl = document.getElementById('rope-card');
+      const startBtn = document.getElementById('rope-start-btn');
+
+      let totalForPhase = state.ropeWorkSec;
+      let strokeColor = '#8b5cf6';
+
+      if (state.ropePhase === 'work') {
+        phaseEl.textContent = 'ПРЫГАЙ!';
+        phaseEl.className = 'text-xs font-extrabold uppercase tracking-[0.2em] text-accentLight mb-1';
+        strokeColor = '#8b5cf6';
+        glowEl.className = 'absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-accent/30 blur-3xl rounded-full pointer-events-none transition-colors duration-300';
+        cardEl.className = 'bg-card border border-accent/50 rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all duration-300 glow-violet';
+        totalForPhase = state.ropeWorkSec;
+      } else if (state.ropePhase === 'rest') {
+        phaseEl.textContent = 'ОТДЫХ';
+        phaseEl.className = 'text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-400 mb-1';
+        strokeColor = '#10b981';
+        glowEl.className = 'absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-500/25 blur-3xl rounded-full pointer-events-none transition-colors duration-300';
+        cardEl.className = 'bg-card border border-emerald-500/45 rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all duration-300 glow-emerald';
+        totalForPhase = state.ropeRestSec;
+      } else if (state.ropePhase === 'done') {
+        phaseEl.textContent = 'ГОТОВО!';
+        phaseEl.className = 'text-xs font-extrabold uppercase tracking-[0.2em] text-gold mb-1';
+        strokeColor = '#f59e0b';
+        glowEl.className = 'absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-gold/25 blur-3xl rounded-full pointer-events-none transition-colors duration-300';
+        cardEl.className = 'bg-card border border-gold/45 rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all duration-300 glow-gold';
+        totalForPhase = 1;
+      } else {
+        phaseEl.textContent = 'ГОТОВ?';
+        phaseEl.className = 'text-xs font-extrabold uppercase tracking-[0.2em] text-zinc-400 mb-1';
+        strokeColor = '#8b5cf6';
+        glowEl.className = 'absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 bg-accent/15 blur-3xl rounded-full pointer-events-none transition-colors duration-300';
+        cardEl.className = 'bg-card border border-borderSubtle rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all duration-300';
+        totalForPhase = state.ropeWorkSec;
+      }
+
+      const ratio = state.ropePhase === 'done' ? 0 : Math.max(0, state.ropeTimeLeft / totalForPhase);
+      ringEl.style.stroke = strokeColor;
+      ringEl.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
+
+      if (state.ropeRunning) {
+        startBtn.textContent = 'Пауза';
+        startBtn.className = 'spring-btn flex-1 py-4 rounded-2xl bg-zinc-800 border border-zinc-700 text-white font-bold text-base';
+      } else {
+        startBtn.textContent = state.ropePhase === 'idle' || state.ropePhase === 'done' ? 'Старт' : 'Продолжить';
+        startBtn.className = 'spring-btn flex-1 py-4 rounded-2xl bg-accent text-white font-bold text-base glow-violet';
+      }
+    }
+
+    /*************************************************************************
+     * 8. COMPLETE WORKOUT & CELEBRATION
+     *************************************************************************/
+    function completeWorkoutToday() {
+      unlockAudio();
+      const todayISO = getLocalISODate(new Date());
+      const alreadyDone = savedData.history.some(entry => entry.date === todayISO);
+
+      if (!alreadyDone) {
+        savedData.history.unshift({
+          date: todayISO,
+          rounds: state.totalRounds,
+          ropeRounds: state.ropeRoundsTotal,
+          timestamp: Date.now()
+        });
+        persistData();
+      }
+
+      SFX.finish();
+      spawnConfetti();
+      document.getElementById('celebration-text').textContent = alreadyDone
+        ? 'Сегодняшняя тренировка уже отмечена в календаре. Ты молодец!'
+        : `Круги (${state.totalRounds}) и скакалка сохранены в твой прогресс. Выпей воды и нормально поешь!`;
+      document.getElementById('celebration-modal').classList.remove('hidden');
+    }
+
+    function closeCelebrationModal() {
+      document.getElementById('celebration-modal').classList.add('hidden');
+      switchTab('progress');
+    }
+
+    function spawnConfetti() {
+      const colors = ['#8b5cf6', '#a78bfa', '#f59e0b', '#10b981', '#ffffff'];
+      for (let i = 0; i < 28; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece rounded-sm';
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.width = `${6 + Math.random() * 6}px`;
+        el.style.height = `${6 + Math.random() * 8}px`;
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.animationDelay = `${Math.random() * 0.45}s`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+    }
+
+    /*************************************************************************
+     * 9. PROGRESS TAB & WEEKLY SCHEDULE
+     *************************************************************************/
+    function toggleDifficultyFromProgress() {
+      const next = state.totalRounds === 3 ? 4 : 3;
+      setTotalRounds(next);
+      renderProgressTab();
+      showToast(`Сложность: ${next} круга`);
+    }
+
+    function calculateStreak() {
+      if (!savedData.history.length) return 0;
+      // Count consecutive recent workouts where gap between sessions <= 3 days
+      const uniqueDates = [...new Set(savedData.history.map(h => h.date))].sort().reverse();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const latest = parseISODate(uniqueDates[0]);
+      const diffFromToday = Math.round((today - latest) / 86400000);
+      if (diffFromToday > 3) return 0; // streak broken if > 3 days since last session
+
+      let streak = 1;
+      for (let i = 1; i < uniqueDates.length; i++) {
+        const prev = parseISODate(uniqueDates[i - 1]);
+        const curr = parseISODate(uniqueDates[i]);
+        const gap = Math.round((prev - curr) / 86400000);
+        if (gap <= 3) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderProgressTab() {
+      // Stats
+      document.getElementById('stat-total').textContent = savedData.history.length;
+      document.getElementById('stat-streak').textContent = calculateStreak();
+      document.getElementById('stat-difficulty').textContent = state.totalRounds;
+
+      // Current Week Dates (Mon - Sun)
+      const now = new Date();
+      const todayIndex = getTodayWeekIndex();
+      const monday = new Date(now);
+      monday.setHours(0, 0, 0, 0);
+      monday.setDate(now.getDate() - todayIndex);
+
+      const completedSet = new Set(savedData.history.map(h => h.date));
+      const gridEl = document.getElementById('week-schedule-grid');
+
+      gridEl.innerHTML = WEEK_DAYS.map((day, idx) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + idx);
+        const iso = getLocalISODate(d);
+        const isDone = completedSet.has(iso);
+        const isToday = idx === todayIndex;
+        const isSelected = idx === state.selectedDayIndex;
+
+        let borderClass = 'border-borderSubtle';
+        if (isSelected) borderClass = 'border-accent ring-1 ring-accent/50';
+        else if (isToday) borderClass = 'border-zinc-500';
+
+        return `
+          <button onclick="selectScheduleDay(${idx})" class="spring-btn flex flex-col items-center py-2.5 px-1 rounded-2xl bg-oled border ${borderClass} transition-all">
+            <span class="text-[11px] font-semibold ${isToday ? 'text-white' : 'text-zinc-400'}">${day.short}</span>
+            <div class="w-7 h-7 rounded-full mt-2 flex items-center justify-center ${
+              isDone
+                ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-400 glow-emerald'
+                : day.isTraining
+                  ? 'bg-accent/15 border border-accent/40 text-accentLight'
+                  : 'bg-zinc-900 border border-zinc-800 text-zinc-500'
+            }">
+              ${isDone
+                ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                : day.isTraining
+                  ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>'
+                  : '<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>'
+              }
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Selected Day Banner
+      const selDay = WEEK_DAYS[state.selectedDayIndex];
+      const selDate = new Date(monday);
+      selDate.setDate(monday.getDate() + state.selectedDayIndex);
+      const selDone = completedSet.has(getLocalISODate(selDate));
+      const bannerEl = document.getElementById('selected-day-banner');
+
+      if (selDone) {
+        bannerEl.innerHTML = `
+          <div>
+            <p class="text-xs font-bold text-emerald-400">${selDay.name} — Выполнено!</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Тренировка записана в твой прогресс</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">Зачёт</span>
+        `;
+      } else if (selDay.isTraining) {
+        bannerEl.innerHTML = `
+          <div>
+            <p class="text-xs font-bold text-white">${selDay.name} — День тренировки</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Разминка • ${state.totalRounds} круга • Скакалка 10 мин</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-accent/15 text-accentLight text-[11px] font-bold">Силовая</span>
+        `;
+      } else {
+        bannerEl.innerHTML = `
+          <div>
+            <p class="text-xs font-bold text-white">${selDay.name} — Восстановление</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Мышцы отдыхают. Цель: 8–10 тыс. шагов</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-gold/15 text-gold text-[11px] font-bold">Ходьба</span>
+        `;
+      }
+
+      // History List
+      const historyEl = document.getElementById('history-list');
+      const clearBtn = document.getElementById('clear-history-btn');
+
+      if (!savedData.history.length) {
+        clearBtn.classList.add('hidden');
+        historyEl.innerHTML = `
+          <div class="bg-card border border-borderSubtle border-dashed rounded-2xl p-6 text-center">
+            <p class="text-sm font-semibold text-zinc-300">Пока нет завершённых тренировок</p>
+            <p class="text-xs text-zinc-500 mt-1">Заверши первую тренировку во вкладке «Тренировка», и она появится здесь.</p>
+          </div>
+        `;
+      } else {
+        clearBtn.classList.remove('hidden');
+        historyEl.innerHTML = savedData.history.map(item => `
+          <div class="bg-card border border-borderSubtle rounded-2xl px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-white">${formatRussianDate(item.date)}</p>
+                <p class="text-xs text-zinc-400 mt-0.5">${item.rounds || 3} круга • Скакалка (${item.ropeRounds || 8} раундов)</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold text-emerald-400">Готово</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function selectScheduleDay(idx) {
+      state.selectedDayIndex = idx;
+      renderProgressTab();
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmClearHistory() {
+      savedData.history = [];
+      persistData();
+      closeResetModal();
+      renderProgressTab();
+      showToast('История очищена');
+    }
+
+    /*************************************************************************
+     * 10. HELPERS & UTILITIES
+     *************************************************************************/
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getTodayWeekIndex() {
+      const d = new Date().getDay(); // 0=Sun, 1=Mon...
+      return d === 0 ? 6 : d - 1;
+    }
+
+    function getLocalISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISODate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatRussianDate(iso) {
+      const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const d = parseISODate(iso);
+      const todayISO = getLocalISODate(new Date());
+      if (iso === todayISO) return 'Сегодня';
+      return `${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    /*************************************************************************
+     * 11. INITIALIZATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSoundButton();
+      setWorkoutStep('warmup');
+      renderWarmupChecklist();
+      updateWarmupDisplay();
+      renderCircuit();
+      renderRopeUI();
+      renderProgressTab();
+    });
+  </script>
+</body>
+</html>
